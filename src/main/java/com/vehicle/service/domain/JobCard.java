@@ -12,11 +12,11 @@ public class JobCard {
     private Long jobCardId;
 
     @OneToOne(optional = false)
-    @JoinColumn(name = "bookingId", nullable = false, unique = true)
+    @JoinColumn(name = "booking_id", nullable = false, unique = true)
     private ServiceBooking booking;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "technicianId", nullable = false)
+    @JoinColumn(name = "technician_id", nullable = false)
     private Technician technician;
 
     @Column(nullable = false)

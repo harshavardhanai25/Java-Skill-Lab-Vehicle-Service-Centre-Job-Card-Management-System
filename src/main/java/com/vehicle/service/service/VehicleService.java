@@ -5,6 +5,7 @@ import com.vehicle.service.domain.Vehicle;
 import com.vehicle.service.exception.BusinessRuleException;
 import com.vehicle.service.exception.DuplicateResourceException;
 import com.vehicle.service.exception.ResourceNotFoundException;
+import com.vehicle.service.repository.BookingRepository;
 import com.vehicle.service.repository.CustomerRepository;
 import com.vehicle.service.repository.VehicleRepository;
 import org.springframework.stereotype.Service;
@@ -16,10 +17,12 @@ import java.util.List;
 public class VehicleService {
     private final VehicleRepository vehicles;
     private final CustomerRepository customers;
+    private final BookingRepository bookings;
 
-    public VehicleService(VehicleRepository vehicles, CustomerRepository customers) {
+    public VehicleService(VehicleRepository vehicles, CustomerRepository customers, BookingRepository bookings) {
         this.vehicles = vehicles;
         this.customers = customers;
+        this.bookings = bookings;
     }
 
     @Transactional(readOnly = true)
@@ -54,8 +57,9 @@ public class VehicleService {
 
     public void delete(Long id) {
         Vehicle vehicle = findById(id);
-        if (!vehicle.getVehicleId().equals(id)) throw new BusinessRuleException("Invalid vehicle");
-        // Bookings are checked by repository through referential integrity.
+        if (bookings.existsByVehicle_VehicleId(id)) {
+            throw new BusinessRuleException("Vehicle cannot be deleted because service bookings exist");
+        }
         vehicles.delete(vehicle);
     }
 
@@ -64,6 +68,6 @@ public class VehicleService {
         vehicle.setMake(request.make().trim());
         vehicle.setModel(request.model().trim());
         vehicle.setYear(request.year());
-        vehicle.setFuelType(request.fuelType());
+        vehicle.setFuelType(request.fuelType() == null || request.fuelType().isBlank() ? null : request.fuelType().trim());
     }
 }

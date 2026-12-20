@@ -26,6 +26,8 @@ export class JobCardsComponent implements OnInit {
     completionNotes: ''
   };
   editingId: number | null = null;
+  editingBookingLabel = '';
+  editingTechnicianId: string | null = null;
   message = '';
   error = '';
 
@@ -41,22 +43,40 @@ export class JobCardsComponent implements OnInit {
       error: err => (this.error = this.api.getErrorMessage(err))
     });
     this.api.getBookings().subscribe({
-      next: data => (this.bookings = data)
+      next: data => (this.bookings = data),
+      error: err => (this.error = this.api.getErrorMessage(err))
     });
     this.api.getTechnicians().subscribe({
-      next: data => (this.technicians = data)
+      next: data => (this.technicians = data),
+      error: err => (this.error = this.api.getErrorMessage(err))
     });
   }
 
-  // Only show bookings that do not already have a job card (1-to-1 rule in backend).
+  // Only show active bookings that do not already have a job card (1-to-1 rule in backend).
   get availableBookings(): ServiceBooking[] {
     const usedIds = this.jobCards.map(jc => jc.booking?.bookingId);
-    return this.bookings.filter(b => !usedIds.includes(b.bookingId));
+    const closedStatuses = ['CANCELLED', 'COMPLETED', 'DELIVERED'];
+    return this.bookings.filter(
+      b => !usedIds.includes(b.bookingId) && !closedStatuses.includes(b.bookingStatus)
+    );
   }
 
   saveJobCard(): void {
     this.message = '';
     this.error = '';
+
+    if (!this.form.bookingId) {
+      this.error = 'Please select a service booking.';
+      return;
+    }
+    if (!this.form.technicianId) {
+      this.error = 'Please select a technician.';
+      return;
+    }
+    if (this.form.promisedDate && this.form.promisedDate < this.form.openedDate) {
+      this.error = 'Promised date cannot be before opened date.';
+      return;
+    }
 
     const payload = {
       bookingId: Number(this.form.bookingId),
@@ -65,7 +85,7 @@ export class JobCardsComponent implements OnInit {
       promisedDate: this.form.promisedDate || null,
       labourEstimate: Number(this.form.labourEstimate),
       jobStatus: this.form.jobStatus,
-      completionNotes: this.form.completionNotes.trim() || null
+      completionNotes: this.form.completionNotes?.trim() || null
     };
 
     const request = this.editingId
@@ -84,6 +104,10 @@ export class JobCardsComponent implements OnInit {
 
   editJobCard(jc: JobCard): void {
     this.editingId = jc.jobCardId!;
+    const bookingNumber = jc.booking?.bookingNumber || `#${jc.booking?.bookingId}`;
+    const regNo = jc.booking?.vehicle?.registrationNumber;
+    this.editingBookingLabel = regNo ? `${bookingNumber} - ${regNo}` : bookingNumber;
+    this.editingTechnicianId = jc.technician?.technicianId ? String(jc.technician.technicianId) : null;
     this.form = {
       bookingId: String(jc.booking?.bookingId || ''),
       technicianId: String(jc.technician?.technicianId || ''),
@@ -116,6 +140,8 @@ export class JobCardsComponent implements OnInit {
 
   resetForm(): void {
     this.editingId = null;
+    this.editingBookingLabel = '';
+    this.editingTechnicianId = null;
     this.form = {
       bookingId: '',
       technicianId: '',

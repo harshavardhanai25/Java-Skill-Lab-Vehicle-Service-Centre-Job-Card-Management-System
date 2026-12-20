@@ -37,13 +37,19 @@ export class BookingsComponent implements OnInit {
       error: err => (this.error = this.api.getErrorMessage(err))
     });
     this.api.getVehicles().subscribe({
-      next: data => (this.vehicles = data)
+      next: data => (this.vehicles = data),
+      error: err => (this.error = this.api.getErrorMessage(err))
     });
   }
 
   saveBooking(): void {
     this.message = '';
     this.error = '';
+
+    if (!this.form.vehicleId) {
+      this.error = 'Please select a vehicle.';
+      return;
+    }
 
     const payload = {
       bookingNumber: this.form.bookingNumber.trim(),
@@ -103,6 +109,9 @@ export class BookingsComponent implements OnInit {
     this.api.deleteBooking(id).subscribe({
       next: () => {
         this.message = 'Booking deleted.';
+        if (this.editingId === id) {
+          this.resetForm();
+        }
         this.loadData();
       },
       error: err => (this.error = this.api.getErrorMessage(err))

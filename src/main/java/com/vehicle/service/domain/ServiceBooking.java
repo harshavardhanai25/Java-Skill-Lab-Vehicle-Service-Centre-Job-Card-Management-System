@@ -1,7 +1,6 @@
 package com.vehicle.service.domain;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 
 @Entity
@@ -15,7 +14,7 @@ public class ServiceBooking {
     private String bookingNumber;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "vehicleId", nullable = false)
+    @JoinColumn(name = "vehicle_id", nullable = false)
     private Vehicle vehicle;
 
     @Column(nullable = false)
@@ -25,6 +24,7 @@ public class ServiceBooking {
     @Column(nullable = false)
     private BookingStatus bookingStatus = BookingStatus.OPEN;
 
+    @Column(length = 2000)
     private String description;
 
     public Long getBookingId() { return bookingId; }

@@ -75,6 +75,9 @@ export class CustomersComponent implements OnInit {
     this.api.deleteCustomer(id).subscribe({
       next: () => {
         this.message = 'Customer deleted.';
+        if (this.editingId === id) {
+          this.resetForm();
+        }
         this.loadCustomers();
       },
       error: err => (this.error = this.api.getErrorMessage(err))

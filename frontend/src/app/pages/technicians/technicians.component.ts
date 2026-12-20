@@ -83,6 +83,9 @@ export class TechniciansComponent implements OnInit {
     this.api.deleteTechnician(id).subscribe({
       next: () => {
         this.message = 'Technician deleted.';
+        if (this.editingId === id) {
+          this.resetForm();
+        }
         this.loadTechnicians();
       },
       error: err => (this.error = this.api.getErrorMessage(err))

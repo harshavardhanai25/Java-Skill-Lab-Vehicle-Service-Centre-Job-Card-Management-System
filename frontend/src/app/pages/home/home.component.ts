@@ -27,25 +27,35 @@ export class HomeComponent implements OnInit {
   loadCounts(): void {
     this.error = '';
 
+    const onError = (err: any) => {
+      if (!this.error) {
+        this.error = this.api.getErrorMessage(err);
+      }
+    };
+
     this.api.getCustomers().subscribe({
       next: data => (this.customerCount = data.length),
-      error: err => (this.error = this.api.getErrorMessage(err))
+      error: onError
     });
 
     this.api.getVehicles().subscribe({
-      next: data => (this.vehicleCount = data.length)
+      next: data => (this.vehicleCount = data.length),
+      error: onError
     });
 
     this.api.getTechnicians().subscribe({
-      next: data => (this.technicianCount = data.length)
+      next: data => (this.technicianCount = data.length),
+      error: onError
     });
 
     this.api.getBookings().subscribe({
-      next: data => (this.bookingCount = data.length)
+      next: data => (this.bookingCount = data.length),
+      error: onError
     });
 
     this.api.getJobCards().subscribe({
-      next: data => (this.jobCardCount = data.length)
+      next: data => (this.jobCardCount = data.length),
+      error: onError
     });
   }
 }

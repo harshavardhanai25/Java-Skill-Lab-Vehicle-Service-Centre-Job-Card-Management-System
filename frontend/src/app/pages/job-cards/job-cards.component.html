@@ -16,7 +16,7 @@
           <option *ngFor="let b of availableBookings" [value]="b.bookingId">
             {{ b.bookingNumber }} - {{ b.vehicle?.registrationNumber }}
           </option>
-          <option *ngIf="editingId !== null" [value]="form.bookingId">Booking #{{ form.bookingId }} (locked)</option>
+          <option *ngIf="editingId !== null" [value]="form.bookingId">{{ editingBookingLabel }} (locked)</option>
         </select>
       </div>
 
@@ -27,7 +27,7 @@
           <option
             *ngFor="let t of technicians"
             [value]="t.technicianId"
-            [disabled]="t.availabilityStatus === 'ON_LEAVE'"
+            [disabled]="t.availabilityStatus === 'ON_LEAVE' && '' + t.technicianId !== editingTechnicianId"
           >
             {{ t.technicianCode }} - {{ t.fullName }} ({{ t.availabilityStatus }})
           </option>

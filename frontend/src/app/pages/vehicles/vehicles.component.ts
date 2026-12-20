@@ -37,13 +37,19 @@ export class VehiclesComponent implements OnInit {
       error: err => (this.error = this.api.getErrorMessage(err))
     });
     this.api.getCustomers().subscribe({
-      next: data => (this.customers = data)
+      next: data => (this.customers = data),
+      error: err => (this.error = this.api.getErrorMessage(err))
     });
   }
 
   saveVehicle(): void {
     this.message = '';
     this.error = '';
+
+    if (!this.form.customerId) {
+      this.error = 'Please select a customer.';
+      return;
+    }
 
     const payload = {
       customerId: Number(this.form.customerId),
@@ -90,6 +96,9 @@ export class VehiclesComponent implements OnInit {
     this.api.deleteVehicle(id).subscribe({
       next: () => {
         this.message = 'Vehicle deleted.';
+        if (this.editingId === id) {
+          this.resetForm();
+        }
         this.loadData();
       },
       error: err => (this.error = this.api.getErrorMessage(err))

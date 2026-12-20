@@ -2,8 +2,10 @@ package com.vehicle.service.service;
 
 import com.vehicle.service.api.dto.Requests.TechnicianRequest;
 import com.vehicle.service.domain.Technician;
+import com.vehicle.service.exception.BusinessRuleException;
 import com.vehicle.service.exception.DuplicateResourceException;
 import com.vehicle.service.exception.ResourceNotFoundException;
+import com.vehicle.service.repository.JobCardRepository;
 import com.vehicle.service.repository.TechnicianRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,8 +15,12 @@ import java.util.List;
 @Transactional
 public class TechnicianService {
     private final TechnicianRepository technicians;
+    private final JobCardRepository jobCards;
 
-    public TechnicianService(TechnicianRepository technicians) { this.technicians = technicians; }
+    public TechnicianService(TechnicianRepository technicians, JobCardRepository jobCards) {
+        this.technicians = technicians;
+        this.jobCards = jobCards;
+    }
 
     @Transactional(readOnly = true)
     public List<Technician> findAll() { return technicians.findAll(); }
@@ -35,19 +41,26 @@ public class TechnicianService {
 
     public Technician update(Long id, TechnicianRequest request) {
         Technician technician = findById(id);
+        if (technicians.existsByTechnicianCodeIgnoreCaseAndTechnicianIdNot(request.technicianCode().trim(), id)) {
+            throw new DuplicateResourceException("Technician code already exists");
+        }
         apply(technician, request);
         return technicians.save(technician);
     }
 
     public void delete(Long id) {
-        technicians.delete(findById(id));
+        Technician technician = findById(id);
+        if (jobCards.existsByTechnician_TechnicianId(id)) {
+            throw new BusinessRuleException("Technician cannot be deleted because job cards are assigned");
+        }
+        technicians.delete(technician);
     }
 
     private void apply(Technician technician, TechnicianRequest request) {
         technician.setTechnicianCode(request.technicianCode().trim().toUpperCase());
         technician.setFullName(request.fullName().trim());
-        technician.setSkillArea(request.skillArea());
-        technician.setPhone(request.phone());
+        technician.setSkillArea(request.skillArea() == null || request.skillArea().isBlank() ? null : request.skillArea().trim());
+        technician.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
         if (request.availabilityStatus() != null) technician.setAvailabilityStatus(request.availabilityStatus());
     }
 }

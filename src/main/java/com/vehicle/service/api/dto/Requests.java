@@ -48,5 +48,5 @@ public final class Requests {
             String completionNotes) {}
 
     public record StatusRequest(
-            @NotNull String status) {}
+            @NotBlank String status) {}
 }

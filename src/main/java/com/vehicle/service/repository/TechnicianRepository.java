@@ -7,4 +7,5 @@ import java.util.Optional;
 public interface TechnicianRepository extends JpaRepository<Technician, Long> {
     Optional<Technician> findByTechnicianCode(String technicianCode);
     boolean existsByTechnicianCodeIgnoreCase(String technicianCode);
+    boolean existsByTechnicianCodeIgnoreCaseAndTechnicianIdNot(String technicianCode, Long technicianId);
 }

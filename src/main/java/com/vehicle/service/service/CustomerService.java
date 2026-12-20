@@ -47,7 +47,7 @@ public class CustomerService {
     private void apply(Customer customer, CustomerRequest request) {
         customer.setFullName(request.fullName().trim());
         customer.setPhone(request.phone().trim());
-        customer.setEmail(request.email() == null ? null : request.email().trim());
-        customer.setAddress(request.address());
+        customer.setEmail(request.email() == null || request.email().isBlank() ? null : request.email().trim());
+        customer.setAddress(request.address() == null || request.address().isBlank() ? null : request.address().trim());
     }
 }

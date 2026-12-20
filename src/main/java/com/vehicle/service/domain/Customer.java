@@ -25,6 +25,7 @@ public class Customer {
     @Email
     private String email;
 
+    @Column(length = 500)
     private String address;
 
     @OneToMany(mappedBy = "customer")
