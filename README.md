@@ -3,9 +3,8 @@
 A simple full-stack college project built with **Java Spring Boot 3** (backend) and **Angular 19** (frontend).
 
 ## Team
-- **Backend (`src/`, `database/`)**: Harsha (`@harshavardhanai25`)
-- **Frontend (`frontend/`)**: Amit (`@amithipparagi1`)
-
+- **Backend (`src/`, `database/`)**: Harsha Vardhan Reddy B(1BM25AI0340) (`@harshavardhanai25`)
+- **Frontend (`frontend/`)**: Amit Hipparagi(1BM25AI020) (`@amithipparagi1`),Basavaraj Gadadi(1BM25AI035)
 ## How It Works (Simple Architecture)
 
 ```text
