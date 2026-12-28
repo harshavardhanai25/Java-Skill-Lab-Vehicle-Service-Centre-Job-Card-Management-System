@@ -1,9 +1,25 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ApiService } from '../../services/api.service';
+import { DashboardSummary } from '../../models/models';
 
-// Simple dashboard page showing counts from each backend API.
+interface StatusBar {
+  status: string;
+  count: number;
+  pct: number;
+}
+
+interface DonutSlice {
+  status: string;
+  label: string;
+  count: number;
+  color: string;
+  dashArray: string;
+  dashOffset: number;
+}
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -11,51 +27,88 @@ import { ApiService } from '../../services/api.service';
   templateUrl: './home.component.html'
 })
 export class HomeComponent implements OnInit {
-  customerCount = 0;
-  vehicleCount = 0;
-  technicianCount = 0;
-  bookingCount = 0;
-  jobCardCount = 0;
+  summary: DashboardSummary | null = null;
+  loading = true;
+  exporting = false;
   error = '';
+
+  readonly statusOrder = ['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'DELIVERED', 'CANCELLED'];
+  readonly circumference = 2 * Math.PI * 52; // r = 52
 
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
-    this.loadCounts();
+    this.loadSummary();
   }
 
-  loadCounts(): void {
+  loadSummary(): void {
+    this.loading = true;
     this.error = '';
 
-    const onError = (err: any) => {
-      if (!this.error) {
-        this.error = this.api.getErrorMessage(err);
-      }
-    };
+    this.api.getDashboardSummary()
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe({
+        next: data => (this.summary = data),
+        error: err => (this.error = this.api.getErrorMessage(err))
+      });
+  }
 
-    this.api.getCustomers().subscribe({
-      next: data => (this.customerCount = data.length),
-      error: onError
-    });
+  get jobCardBars(): StatusBar[] {
+    const counts = this.summary?.jobCardStatusCounts || {};
+    const maxVal = Math.max(1, ...this.statusOrder.map(s => counts[s] || 0));
+    return this.statusOrder.map(status => ({
+      status,
+      count: counts[status] || 0,
+      pct: Math.round(((counts[status] || 0) / maxVal) * 100)
+    }));
+  }
 
-    this.api.getVehicles().subscribe({
-      next: data => (this.vehicleCount = data.length),
-      error: onError
-    });
+  get technicianTotal(): number {
+    const counts = this.summary?.technicianStatusCounts || {};
+    return (counts['AVAILABLE'] || 0) + (counts['BUSY'] || 0) + (counts['ON_LEAVE'] || 0);
+  }
 
-    this.api.getTechnicians().subscribe({
-      next: data => (this.technicianCount = data.length),
-      error: onError
-    });
+  get technicianSlices(): DonutSlice[] {
+    const counts = this.summary?.technicianStatusCounts || {};
+    const defs = [
+      { status: 'AVAILABLE', label: 'Available', color: '#16a34a' },
+      { status: 'BUSY', label: 'Busy', color: '#f59e0b' },
+      { status: 'ON_LEAVE', label: 'On Leave', color: '#94a3b8' }
+    ];
+    const total = this.technicianTotal;
+    let offset = 0;
 
-    this.api.getBookings().subscribe({
-      next: data => (this.bookingCount = data.length),
-      error: onError
+    return defs.map(d => {
+      const count = counts[d.status] || 0;
+      const len = total > 0 ? (count / total) * this.circumference : 0;
+      const slice: DonutSlice = {
+        status: d.status,
+        label: d.label,
+        count,
+        color: d.color,
+        dashArray: `${len} ${this.circumference - len}`,
+        dashOffset: -offset
+      };
+      offset += len;
+      return slice;
     });
+  }
 
-    this.api.getJobCards().subscribe({
-      next: data => (this.jobCardCount = data.length),
-      error: onError
-    });
+  exportCsv(): void {
+    this.exporting = true;
+    this.error = '';
+    this.api.exportJobCardsCsv()
+      .pipe(finalize(() => (this.exporting = false)))
+      .subscribe({
+        next: blob => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'job-cards.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: err => (this.error = this.api.getErrorMessage(err))
+      });
   }
 }

@@ -1,0 +1,95 @@
+<div class="page-header no-print">
+  <div>
+    <h1>Job Card Estimate / Invoice</h1>
+    <p class="subtitle">Printable service summary with GST calculation.</p>
+  </div>
+  <div class="actions">
+    <a routerLink="/job-cards" class="btn btn-secondary">← Back to Job Cards</a>
+    <a *ngIf="jobCard" [routerLink]="['/job-cards/edit', jobCard.jobCardId]" class="btn btn-secondary">Edit Job Card</a>
+    <button *ngIf="jobCard" type="button" class="btn btn-primary" (click)="printInvoice()">Print / Save PDF</button>
+  </div>
+</div>
+
+<div class="loading-state" *ngIf="loading">
+  <span class="spinner"></span> Loading job card details...
+</div>
+
+<div class="alert alert-error" *ngIf="!loading && error">{{ error }}</div>
+
+<div class="card invoice-card" *ngIf="!loading && jobCard">
+  <div class="invoice-header">
+    <div>
+      <div class="invoice-brand">Vehicle Service Centre</div>
+      <div class="muted">Job Card Management &amp; Service Billing</div>
+    </div>
+    <div class="invoice-meta">
+      <div class="invoice-id">JC-{{ jobCard.jobCardId }}</div>
+      <span class="badge" [ngClass]="'badge-' + jobCard.jobStatus">{{ jobCard.jobStatus }}</span>
+      <div class="muted" style="margin-top: 6px;">Generated: {{ today }}</div>
+    </div>
+  </div>
+
+  <div class="invoice-grid">
+    <div class="invoice-box">
+      <h3>Customer Details</h3>
+      <p><strong>{{ jobCard.booking?.vehicle?.customer?.fullName || '-' }}</strong></p>
+      <p>Phone: {{ jobCard.booking?.vehicle?.customer?.phone || '-' }}</p>
+      <p>Email: {{ jobCard.booking?.vehicle?.customer?.email || '-' }}</p>
+      <p>Address: {{ jobCard.booking?.vehicle?.customer?.address || '-' }}</p>
+    </div>
+
+    <div class="invoice-box">
+      <h3>Vehicle Details</h3>
+      <p><span class="plate">{{ jobCard.booking?.vehicle?.registrationNumber || '-' }}</span></p>
+      <p>{{ jobCard.booking?.vehicle?.make }} {{ jobCard.booking?.vehicle?.model }} ({{ jobCard.booking?.vehicle?.year }})</p>
+      <p>Fuel Type: {{ jobCard.booking?.vehicle?.fuelType || '-' }}</p>
+    </div>
+
+    <div class="invoice-box">
+      <h3>Booking &amp; Technician</h3>
+      <p>Booking #: <strong>{{ jobCard.booking?.bookingNumber || '-' }}</strong></p>
+      <p>Booking Date: {{ jobCard.booking?.bookingDate || '-' }}</p>
+      <p>Technician: {{ jobCard.technician?.fullName || '-' }} ({{ jobCard.technician?.technicianCode || '-' }})</p>
+      <p>Skill: {{ jobCard.technician?.skillArea || '-' }}</p>
+    </div>
+
+    <div class="invoice-box">
+      <h3>Service Schedule</h3>
+      <p>Opened Date: {{ jobCard.openedDate }}</p>
+      <p>Promised Date: {{ jobCard.promisedDate || 'TBD' }}</p>
+      <p>Issue / Request: {{ jobCard.booking?.description || '-' }}</p>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-top: 18px;">
+    <table>
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th style="text-align: right;">Amount (Rs.)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <strong>Estimated Service Labour</strong>
+            <div class="muted" *ngIf="jobCard.completionNotes">{{ jobCard.completionNotes }}</div>
+          </td>
+          <td style="text-align: right;">{{ subtotal | number:'1.2-2' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="invoice-totals">
+    <div class="total-row"><span>Subtotal</span><span>Rs. {{ subtotal | number:'1.2-2' }}</span></div>
+    <div class="total-row"><span>CGST (9%)</span><span>Rs. {{ cgst | number:'1.2-2' }}</span></div>
+    <div class="total-row"><span>SGST (9%)</span><span>Rs. {{ sgst | number:'1.2-2' }}</span></div>
+    <div class="total-row grand-total"><span>Estimated Grand Total</span><span>Rs. {{ grandTotal | number:'1.2-2' }}</span></div>
+  </div>
+
+  <p class="muted" style="margin-top: 20px; font-size: 12px;">
+    Note: This is a system-generated estimate/invoice from the Vehicle Service Centre Job Card Management System.
+    Final charges may reflect additional approved parts or labour.
+  </p>
+</div>

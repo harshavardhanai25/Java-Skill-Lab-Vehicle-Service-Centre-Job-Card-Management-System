@@ -1,47 +1,179 @@
-<h1>Vehicle Service Centre</h1>
-<p class="subtitle">Simple Angular frontend connected to the Spring Boot Job Card Management API.</p>
-
-<div class="alert alert-error" *ngIf="error">{{ error }}</div>
-
-<div class="summary-grid">
-  <a routerLink="/customers" class="summary-card">
-    <div class="summary-label">Customers</div>
-    <div class="summary-count">{{ customerCount }}</div>
-    <span class="summary-link">Manage customers →</span>
-  </a>
-
-  <a routerLink="/vehicles" class="summary-card">
-    <div class="summary-label">Vehicles</div>
-    <div class="summary-count">{{ vehicleCount }}</div>
-    <span class="summary-link">Manage vehicles →</span>
-  </a>
-
-  <a routerLink="/technicians" class="summary-card">
-    <div class="summary-label">Technicians</div>
-    <div class="summary-count">{{ technicianCount }}</div>
-    <span class="summary-link">Manage technicians →</span>
-  </a>
-
-  <a routerLink="/bookings" class="summary-card">
-    <div class="summary-label">Service Bookings</div>
-    <div class="summary-count">{{ bookingCount }}</div>
-    <span class="summary-link">Manage bookings →</span>
-  </a>
-
-  <a routerLink="/job-cards" class="summary-card">
-    <div class="summary-label">Job Cards</div>
-    <div class="summary-count">{{ jobCardCount }}</div>
-    <span class="summary-link">Manage job cards →</span>
-  </a>
+<div class="page-header">
+  <div>
+    <h1>Vehicle Service Centre</h1>
+    <p class="subtitle">Real-time dashboard powered by Spring Boot REST APIs &amp; analytics.</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn-secondary" (click)="exportCsv()" [disabled]="exporting">
+      {{ exporting ? 'Exporting...' : 'Export Job Cards CSV' }}
+    </button>
+    <a href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+      API Docs (Swagger)
+    </a>
+    <button type="button" class="btn-primary" (click)="loadSummary()" [disabled]="loading">
+      Refresh
+    </button>
+  </div>
 </div>
 
-<div class="card">
-  <h2>Service Workflow</h2>
-  <p style="margin: 0; color: #475569;">
-    1. Add a <strong>Customer</strong> &nbsp;→&nbsp;
-    2. Register a <strong>Vehicle</strong> &nbsp;→&nbsp;
-    3. Add a <strong>Technician</strong> &nbsp;→&nbsp;
-    4. Create a <strong>Booking</strong> &nbsp;→&nbsp;
-    5. Open a <strong>Job Card</strong> &amp; update status.
-  </p>
+<div class="alert alert-error" *ngIf="error">
+  <span>{{ error }}</span>
+  <button type="button" class="btn-secondary btn-sm" (click)="loadSummary()">Retry</button>
 </div>
+
+<div class="loading-state" *ngIf="loading">
+  <span class="spinner"></span> Loading dashboard analytics...
+</div>
+
+<ng-container *ngIf="!loading && summary">
+  <div class="summary-grid">
+    <a routerLink="/customers" class="summary-card">
+      <div class="summary-label">Customers</div>
+      <div class="summary-count">{{ summary.customerCount }}</div>
+      <span class="summary-link">Manage customers →</span>
+    </a>
+
+    <a routerLink="/vehicles" class="summary-card">
+      <div class="summary-label">Vehicles</div>
+      <div class="summary-count">{{ summary.vehicleCount }}</div>
+      <span class="summary-link">Manage vehicles →</span>
+    </a>
+
+    <a routerLink="/technicians" class="summary-card">
+      <div class="summary-label">Technicians</div>
+      <div class="summary-count">{{ summary.technicianCount }}</div>
+      <span class="summary-link">Manage technicians →</span>
+    </a>
+
+    <a routerLink="/bookings" class="summary-card">
+      <div class="summary-label">Service Bookings</div>
+      <div class="summary-count">{{ summary.bookingCount }}</div>
+      <span class="summary-link">Manage bookings →</span>
+    </a>
+
+    <a routerLink="/job-cards" class="summary-card">
+      <div class="summary-label">Job Cards</div>
+      <div class="summary-count">{{ summary.jobCardCount }}</div>
+      <span class="summary-link">Manage job cards →</span>
+    </a>
+  </div>
+
+  <div class="revenue-grid">
+    <div class="revenue-card active-rev">
+      <div class="summary-label">Active Pipeline Estimate</div>
+      <div class="revenue-value">Rs. {{ summary.activeLabourEstimate | number:'1.2-2' }}</div>
+      <div class="muted">OPEN, IN_PROGRESS &amp; ON_HOLD job cards</div>
+    </div>
+
+    <div class="revenue-card done-rev">
+      <div class="summary-label">Completed &amp; Delivered Value</div>
+      <div class="revenue-value">Rs. {{ summary.completedLabourEstimate | number:'1.2-2' }}</div>
+      <div class="muted">Finished service job cards</div>
+    </div>
+
+    <div class="revenue-card">
+      <div class="summary-label">Total Active Estimate</div>
+      <div class="revenue-value">Rs. {{ summary.totalLabourEstimate | number:'1.2-2' }}</div>
+      <div class="muted">Excluding CANCELLED job cards</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Job Card Status Distribution</h2>
+      <div class="bar-chart">
+        <div class="bar-row" *ngFor="let bar of jobCardBars">
+          <div class="bar-label">{{ bar.status }}</div>
+          <div class="bar-track">
+            <div class="bar-fill" [ngClass]="'status-' + bar.status" [style.width.%]="bar.pct"></div>
+          </div>
+          <div class="bar-count">{{ bar.count }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 0;">
+      <h2>Technician Availability</h2>
+      <div class="donut-wrap">
+        <svg viewBox="0 0 140 140" class="donut-svg" aria-label="Technician availability chart">
+          <circle cx="70" cy="70" r="52" fill="none" stroke="#e2e8f0" stroke-width="18"></circle>
+          <ng-container *ngIf="technicianTotal > 0">
+            <circle
+              *ngFor="let s of technicianSlices"
+              cx="70"
+              cy="70"
+              r="52"
+              fill="none"
+              [attr.stroke]="s.color"
+              stroke-width="18"
+              [attr.stroke-dasharray]="s.dashArray"
+              [attr.stroke-dashoffset]="s.dashOffset"
+              transform="rotate(-90 70 70)"
+            ></circle>
+          </ng-container>
+          <text x="70" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+            {{ technicianTotal }}
+          </text>
+          <text x="70" y="84" text-anchor="middle" font-size="11" fill="#64748b">
+            Technicians
+          </text>
+        </svg>
+
+        <div class="legend-list">
+          <div class="legend-item" *ngFor="let s of technicianSlices">
+            <div class="legend-left">
+              <span class="legend-dot" [style.background]="s.color"></span>
+              <span>{{ s.label }}</span>
+            </div>
+            <strong>{{ s.count }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Job Cards</h2>
+      <a routerLink="/job-cards" class="summary-link" style="margin: 0;">View all →</a>
+    </div>
+
+    <p class="empty-text" *ngIf="summary.recentJobCards.length === 0">No job cards created yet.</p>
+
+    <div class="table-wrap" *ngIf="summary.recentJobCards.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Job Card</th>
+            <th>Vehicle</th>
+            <th>Technician</th>
+            <th>Estimate</th>
+            <th>Status</th>
+            <th>Invoice</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let jc of summary.recentJobCards">
+            <td><strong>JC-{{ jc.jobCardId }}</strong></td>
+            <td><span class="plate">{{ jc.booking?.vehicle?.registrationNumber }}</span></td>
+            <td>{{ jc.technician?.fullName }}</td>
+            <td>Rs. {{ jc.labourEstimate | number:'1.2-2' }}</td>
+            <td><span class="badge" [ngClass]="'badge-' + jc.jobStatus">{{ jc.jobStatus }}</span></td>
+            <td><a [routerLink]="['/job-cards', jc.jobCardId]" class="btn btn-secondary btn-sm">View / Print</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Service Workflow</h2>
+    <p style="margin: 0; color: #475569;">
+      1. Add a <strong>Customer</strong> &nbsp;→&nbsp;
+      2. Register a <strong>Vehicle</strong> &nbsp;→&nbsp;
+      3. Add a <strong>Technician</strong> &nbsp;→&nbsp;
+      4. Create a <strong>Booking</strong> &nbsp;→&nbsp;
+      5. Open a <strong>Job Card</strong> &amp; print invoice.
+    </p>
+  </div>
+</ng-container>

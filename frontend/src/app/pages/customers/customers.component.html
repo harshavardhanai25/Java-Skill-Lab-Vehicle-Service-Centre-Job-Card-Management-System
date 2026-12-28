@@ -1,48 +1,121 @@
 <h1>Customers</h1>
-<p class="subtitle">Add, edit, or delete vehicle owners.</p>
+<p class="subtitle">Add, edit, search, or delete vehicle owners.</p>
 
 <div class="alert alert-success" *ngIf="message">{{ message }}</div>
-<div class="alert alert-error" *ngIf="error">{{ error }}</div>
+<div class="alert alert-error" *ngIf="error">
+  <span>{{ error }}</span>
+  <button type="button" class="btn-secondary btn-sm" (click)="loadCustomers()">Reload</button>
+</div>
 
 <div class="card">
-  <h2>{{ editingId ? 'Edit Customer' : 'Add Customer' }}</h2>
+  <h2>{{ editingId ? 'Edit Customer #' + editingId : 'Add Customer' }}</h2>
 
-  <form (ngSubmit)="saveCustomer()">
+  <form #customerForm="ngForm" (ngSubmit)="saveCustomer(customerForm)" novalidate>
     <div class="form-grid">
       <div class="form-field">
-        <label>Full Name *</label>
-        <input type="text" [(ngModel)]="form.fullName" name="fullName" placeholder="e.g. Ravi Kumar" required>
+        <label for="cust-name">Full Name *</label>
+        <input
+          id="cust-name"
+          type="text"
+          [(ngModel)]="form.fullName"
+          name="fullName"
+          #fullName="ngModel"
+          placeholder="e.g. Ravi Kumar"
+          required
+          minlength="2"
+          maxlength="255"
+          pattern=".*\S.*"
+          [class.input-invalid]="fullName.invalid && (fullName.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="fullName.invalid && (fullName.touched || submitted)">
+          <span *ngIf="fullName.errors?.['required'] || fullName.errors?.['pattern']">Full name is required.</span>
+          <span *ngIf="fullName.errors?.['minlength']">Full name must be at least 2 characters.</span>
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Phone *</label>
-        <input type="text" [(ngModel)]="form.phone" name="phone" placeholder="e.g. 9876543210" required>
+        <label for="cust-phone">Phone *</label>
+        <input
+          id="cust-phone"
+          type="text"
+          [(ngModel)]="form.phone"
+          name="phone"
+          #phone="ngModel"
+          placeholder="e.g. 9876543210"
+          required
+          pattern="^[0-9+\-\s()]{7,15}$"
+          [class.input-invalid]="phone.invalid && (phone.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="phone.invalid && (phone.touched || submitted)">
+          <span *ngIf="phone.errors?.['required']">Phone number is required.</span>
+          <span *ngIf="phone.errors?.['pattern']">Enter 7–15 digits (spaces, +, -, () allowed).</span>
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Email</label>
-        <input type="email" [(ngModel)]="form.email" name="email" placeholder="e.g. ravi@example.com">
+        <label for="cust-email">Email</label>
+        <input
+          id="cust-email"
+          type="email"
+          [(ngModel)]="form.email"
+          name="email"
+          #email="ngModel"
+          placeholder="e.g. ravi@example.com"
+          email
+          maxlength="255"
+          [class.input-invalid]="email.invalid && (email.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="email.invalid && (email.touched || submitted)">
+          <span *ngIf="email.errors?.['email']">Enter a valid email address.</span>
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Address</label>
-        <input type="text" [(ngModel)]="form.address" name="address" placeholder="e.g. Chennai">
+        <label for="cust-address">Address</label>
+        <input
+          id="cust-address"
+          type="text"
+          [(ngModel)]="form.address"
+          name="address"
+          #address="ngModel"
+          placeholder="e.g. Chennai"
+          maxlength="500"
+        >
       </div>
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="btn-primary">{{ editingId ? 'Update Customer' : 'Add Customer' }}</button>
-      <button type="button" class="btn-secondary" *ngIf="editingId" (click)="resetForm()">Cancel</button>
+      <button type="submit" class="btn-primary" [disabled]="submitting">
+        {{ submitting ? 'Saving...' : (editingId ? 'Update Customer' : 'Add Customer') }}
+      </button>
+      <button type="button" class="btn-secondary" *ngIf="editingId" (click)="resetForm(customerForm, true)">
+        Cancel
+      </button>
     </div>
   </form>
 </div>
 
 <div class="card">
-  <h2>Customer List ({{ customers.length }})</h2>
+  <div class="card-header">
+    <h2>Customer List ({{ filteredCustomers.length }})</h2>
+    <div class="toolbar">
+      <input
+        type="text"
+        class="search-input"
+        [(ngModel)]="searchTerm"
+        name="searchTerm"
+        placeholder="Search name, phone, email..."
+      >
+    </div>
+  </div>
 
-  <p class="empty-text" *ngIf="customers.length === 0">No customers found.</p>
+  <div class="loading-state" *ngIf="loading">
+    <span class="spinner"></span> Loading customers...
+  </div>
 
-  <div class="table-wrap" *ngIf="customers.length > 0">
+  <p class="empty-text" *ngIf="!loading && filteredCustomers.length === 0">No customers found.</p>
+
+  <div class="table-wrap" *ngIf="!loading && filteredCustomers.length > 0">
     <table>
       <thead>
         <tr>
@@ -55,7 +128,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let c of customers">
+        <tr *ngFor="let c of filteredCustomers">
           <td>{{ c.customerId }}</td>
           <td><strong>{{ c.fullName }}</strong></td>
           <td>{{ c.phone }}</td>
@@ -63,8 +136,15 @@
           <td>{{ c.address || '-' }}</td>
           <td>
             <div class="actions">
-              <button type="button" class="btn-secondary btn-sm" (click)="editCustomer(c)">Edit</button>
-              <button type="button" class="btn-danger btn-sm" (click)="deleteCustomer(c.customerId!)">Delete</button>
+              <a [routerLink]="['/customers/edit', c.customerId]" class="btn btn-secondary btn-sm">Edit</a>
+              <button
+                type="button"
+                class="btn-danger btn-sm"
+                [disabled]="deletingId === c.customerId"
+                (click)="deleteCustomer(c.customerId!)"
+              >
+                {{ deletingId === c.customerId ? 'Deleting...' : 'Delete' }}
+              </button>
             </div>
           </td>
         </tr>

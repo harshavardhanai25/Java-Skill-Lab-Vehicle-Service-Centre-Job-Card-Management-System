@@ -1,37 +1,93 @@
 <h1>Technicians</h1>
-<p class="subtitle">Manage service centre mechanics and their availability.</p>
+<p class="subtitle">Manage service centre mechanics, skills, and availability.</p>
 
 <div class="alert alert-success" *ngIf="message">{{ message }}</div>
-<div class="alert alert-error" *ngIf="error">{{ error }}</div>
+<div class="alert alert-error" *ngIf="error">
+  <span>{{ error }}</span>
+  <button type="button" class="btn-secondary btn-sm" (click)="loadTechnicians()">Reload</button>
+</div>
 
 <div class="card">
-  <h2>{{ editingId ? 'Edit Technician' : 'Add Technician' }}</h2>
+  <h2>{{ editingId ? 'Edit Technician #' + editingId : 'Add Technician' }}</h2>
 
-  <form (ngSubmit)="saveTechnician()">
+  <form #technicianForm="ngForm" (ngSubmit)="saveTechnician(technicianForm)" novalidate>
     <div class="form-grid">
       <div class="form-field">
-        <label>Technician Code *</label>
-        <input type="text" [(ngModel)]="form.technicianCode" name="technicianCode" placeholder="e.g. TECH-001" required>
+        <label for="tech-code">Technician Code *</label>
+        <input
+          id="tech-code"
+          type="text"
+          [(ngModel)]="form.technicianCode"
+          name="technicianCode"
+          #code="ngModel"
+          placeholder="e.g. TECH-001"
+          required
+          minlength="3"
+          maxlength="20"
+          pattern="^[A-Za-z0-9\-]{3,20}$"
+          [class.input-invalid]="code.invalid && (code.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="code.invalid && (code.touched || submitted)">
+          <span *ngIf="code.errors?.['required']">Technician code is required.</span>
+          <span *ngIf="code.errors?.['minlength'] || code.errors?.['pattern']">
+            Use 3–20 letters, numbers, or hyphens.
+          </span>
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Full Name *</label>
-        <input type="text" [(ngModel)]="form.fullName" name="fullName" placeholder="e.g. Arun Singh" required>
+        <label for="tech-name">Full Name *</label>
+        <input
+          id="tech-name"
+          type="text"
+          [(ngModel)]="form.fullName"
+          name="fullName"
+          #fullName="ngModel"
+          placeholder="e.g. Arun Singh"
+          required
+          minlength="2"
+          maxlength="255"
+          pattern=".*\S.*"
+          [class.input-invalid]="fullName.invalid && (fullName.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="fullName.invalid && (fullName.touched || submitted)">
+          <span *ngIf="fullName.errors?.['required'] || fullName.errors?.['pattern']">Full name is required.</span>
+          <span *ngIf="fullName.errors?.['minlength']">Full name must be at least 2 characters.</span>
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Skill Area</label>
-        <input type="text" [(ngModel)]="form.skillArea" name="skillArea" placeholder="e.g. Engine repair">
+        <label for="tech-skill">Skill Area</label>
+        <input
+          id="tech-skill"
+          type="text"
+          [(ngModel)]="form.skillArea"
+          name="skillArea"
+          placeholder="e.g. Engine repair"
+          maxlength="255"
+        >
       </div>
 
       <div class="form-field">
-        <label>Phone</label>
-        <input type="text" [(ngModel)]="form.phone" name="phone" placeholder="e.g. 9876501234">
+        <label for="tech-phone">Phone</label>
+        <input
+          id="tech-phone"
+          type="text"
+          [(ngModel)]="form.phone"
+          name="phone"
+          #phone="ngModel"
+          placeholder="e.g. 9876501234"
+          pattern="^$|^[0-9+\-\s()]{7,15}$"
+          [class.input-invalid]="phone.invalid && (phone.touched || submitted)"
+        >
+        <div class="field-error" *ngIf="phone.invalid && (phone.touched || submitted)">
+          Enter 7–15 digits (spaces, +, -, () allowed).
+        </div>
       </div>
 
       <div class="form-field">
-        <label>Availability Status *</label>
-        <select [(ngModel)]="form.availabilityStatus" name="availabilityStatus">
+        <label for="tech-status">Availability Status *</label>
+        <select id="tech-status" [(ngModel)]="form.availabilityStatus" name="availabilityStatus">
           <option value="AVAILABLE">AVAILABLE</option>
           <option value="BUSY">BUSY</option>
           <option value="ON_LEAVE">ON_LEAVE</option>
@@ -40,18 +96,43 @@
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="btn-primary">{{ editingId ? 'Update Technician' : 'Add Technician' }}</button>
-      <button type="button" class="btn-secondary" *ngIf="editingId" (click)="resetForm()">Cancel</button>
+      <button type="submit" class="btn-primary" [disabled]="submitting">
+        {{ submitting ? 'Saving...' : (editingId ? 'Update Technician' : 'Add Technician') }}
+      </button>
+      <button type="button" class="btn-secondary" *ngIf="editingId" (click)="resetForm(technicianForm, true)">
+        Cancel
+      </button>
     </div>
   </form>
 </div>
 
 <div class="card">
-  <h2>Technician List ({{ technicians.length }})</h2>
+  <div class="card-header">
+    <h2>Technician List ({{ filteredTechnicians.length }})</h2>
+    <div class="toolbar">
+      <input
+        type="text"
+        class="search-input"
+        [(ngModel)]="searchTerm"
+        name="searchTerm"
+        placeholder="Search code, name, skill..."
+      >
+      <select class="filter-select" [(ngModel)]="statusFilter" name="statusFilter">
+        <option value="">All Statuses</option>
+        <option value="AVAILABLE">AVAILABLE</option>
+        <option value="BUSY">BUSY</option>
+        <option value="ON_LEAVE">ON_LEAVE</option>
+      </select>
+    </div>
+  </div>
 
-  <p class="empty-text" *ngIf="technicians.length === 0">No technicians added yet.</p>
+  <div class="loading-state" *ngIf="loading">
+    <span class="spinner"></span> Loading technicians...
+  </div>
 
-  <div class="table-wrap" *ngIf="technicians.length > 0">
+  <p class="empty-text" *ngIf="!loading && filteredTechnicians.length === 0">No technicians added yet.</p>
+
+  <div class="table-wrap" *ngIf="!loading && filteredTechnicians.length > 0">
     <table>
       <thead>
         <tr>
@@ -64,7 +145,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let t of technicians">
+        <tr *ngFor="let t of filteredTechnicians">
           <td><strong>{{ t.technicianCode }}</strong></td>
           <td>{{ t.fullName }}</td>
           <td>{{ t.skillArea || '-' }}</td>
@@ -72,8 +153,15 @@
           <td><span class="badge" [ngClass]="'badge-' + t.availabilityStatus">{{ t.availabilityStatus }}</span></td>
           <td>
             <div class="actions">
-              <button type="button" class="btn-secondary btn-sm" (click)="editTechnician(t)">Edit</button>
-              <button type="button" class="btn-danger btn-sm" (click)="deleteTechnician(t.technicianId!)">Delete</button>
+              <a [routerLink]="['/technicians/edit', t.technicianId]" class="btn btn-secondary btn-sm">Edit</a>
+              <button
+                type="button"
+                class="btn-danger btn-sm"
+                [disabled]="deletingId === t.technicianId"
+                (click)="deleteTechnician(t.technicianId!)"
+              >
+                {{ deletingId === t.technicianId ? 'Deleting...' : 'Delete' }}
+              </button>
             </div>
           </td>
         </tr>

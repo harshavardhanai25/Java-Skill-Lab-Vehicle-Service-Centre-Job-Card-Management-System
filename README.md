@@ -1,6 +1,8 @@
 # Vehicle Service Centre Job Card Management System
 
-A simple full-stack college project built using **Java Spring Boot 3.5.8** (backend) and **Angular 19** (frontend).
+A full-stack college project (`26AM3SDL1A` — Java Full Stack Development) built using **Java Spring Boot 3.5.8** (backend) and **Angular 19** (frontend).
+
+See [PROJECT_REPORT.md](PROJECT_REPORT.md) for the complete project report (problem statement, Mermaid architecture/ER/state diagrams, API docs, validation summary, testing overview, and viva Q&A).
 
 ## Team
 
@@ -9,6 +11,17 @@ A simple full-stack college project built using **Java Spring Boot 3.5.8** (back
   - Amit Hipparagi (1BM25AI020) (`@amithipparagi1`)
   - Basavaraj Gadadi (1BM25AI035)
 
+## Features
+
+- **Full CRUD Management** for Customers, Vehicles, Technicians, Service Bookings, and Job Cards (non-deletable job cards, automatic technician availability sync).
+- **Dual-Layer Form Validations** — Angular template-driven inline error messages + Jakarta Bean Validation (`@NotBlank`, `@Size`, `@Pattern`, `@Email`, `@Min`/`@Max`, `@DecimalMin`/`@DecimalMax`, `@Digits`) + cross-field date validation.
+- **Parameterized Routing & Guard** — `/edit/:id` edit routes for all 5 modules, `/job-cards/:id` printable invoice view, `unsavedChangesGuard` (`CanDeactivateFn`), and a 404 wildcard page.
+- **Analytics Dashboard & Charts** — Live `GET /api/dashboard/summary` powering a job card status bar chart, technician availability SVG donut chart, and labour revenue summary cards.
+- **Printable GST Invoice** — `/job-cards/:id` displays customer, vehicle, technician, CGST (9%), SGST (9%), grand total, and print-ready layout.
+- **CSV Export** — `GET /api/job-cards/export` downloads RFC-4180 escaped `job-cards.csv`.
+- **Search & Status Filtering** across all list views, plus loading spinners, retry actions, and submit guards.
+- **Interactive API Docs (Swagger UI)** at `http://localhost:8080/swagger-ui.html`.
+
 ## How It Works (Simple Architecture)
 
 ```text
@@ -16,7 +29,7 @@ Angular Frontend (port 4200)
    └── ApiService (HttpClient calls /api/...)
          └── Spring Boot Backend (port 8080)
                ├── Controller  (handles HTTP GET / POST / PUT / PATCH / DELETE)
-               ├── Service     (checks validation & business rules)
+               ├── Service     (checks validation, business rules & analytics)
                ├── Repository  (JPA queries to database)
                └── Domain      (Entity classes / tables)
 ```
@@ -24,8 +37,9 @@ Angular Frontend (port 4200)
 ### Folder Structure
 
 - `src/main/java/com/vehicle/service/` — Spring Boot backend
-  - `api/` — 5 REST controllers (`CustomerController`, `VehicleController`, `TechnicianController`, `BookingController`, `JobCardController`)
-  - `service/` — Business logic and status transition rules
+  - `api/` — 6 REST controllers (`CustomerController`, `VehicleController`, `TechnicianController`, `BookingController`, `JobCardController`, `DashboardController`)
+  - `api/dto/` — Validated Java record DTOs (`Requests`, `DashboardSummary`)
+  - `service/` — Business logic, status transition rules, and dashboard analytics
   - `repository/` — Spring Data JPA interfaces
   - `domain/` — JPA entities (`Customer`, `Vehicle`, `Technician`, `ServiceBooking`, `JobCard`) and status enums
   - `exception/` — Clean JSON error responses (`GlobalExceptionHandler`)
@@ -33,9 +47,10 @@ Angular Frontend (port 4200)
 - `database/` — MySQL `schema.sql` and `sample-data.sql`
 
 - `frontend/src/app/` — Angular 19 frontend
-  - `models/models.ts` — TypeScript interfaces matching backend entities
-  - `services/api.service.ts` — All HTTP calls in one file
-  - `pages/` — 6 pages: `home`, `customers`, `vehicles`, `technicians`, `bookings`, `job-cards`
+  - `models/models.ts` — TypeScript interfaces matching backend entities and DTOs
+  - `services/api.service.ts` — All typed HTTP calls in one file
+  - `guards/unsaved-changes.guard.ts` — `CanDeactivateFn` guard for unsaved form edits
+  - `pages/` — `home`, `customers`, `vehicles`, `technicians`, `bookings`, `job-cards`, `job-card-detail`, `not-found`
 
 ## How to Run Locally
 
@@ -45,7 +60,7 @@ Install the following software:
 
 - Java JDK 17 or later
 - Apache Maven 3.9 or later
-- Node.js 22 LTS
+- Node.js 22 LTS (recommended for Angular 19)
 - npm
 - Visual Studio Code (recommended)
 
@@ -90,16 +105,15 @@ Tomcat started on port 8080
 Started VehicleServiceApplication
 ```
 
-Backend URL:
-
-`http://localhost:8080`
+Backend URL: `http://localhost:8080`  
+Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 Keep this terminal running.
 
 **Option B: Run with MySQL**
 
 1. Install and start MySQL Server.
-2. Create the required database.
+2. Create the required database (or let Hibernate auto-create `vehicle_service_db`).
 3. Configure the database connection using the following environment variables:
 
 ```text
@@ -140,15 +154,21 @@ npm start
 
 Wait until Angular finishes compiling.
 
-Frontend URL:
-
-`http://localhost:4200`
+Frontend URL: `http://localhost:4200`
 
 Open this URL in your browser to access the application.
 
 Keep this terminal running.
 
-### 4. Important Notes
+### 4. Run Tests & Production Build
+
+```powershell
+mvn test
+cd frontend
+npm run build
+```
+
+### 5. Important Notes
 
 - Start the Spring Boot backend before using the frontend.
 - Backend runs on port `8080`.
@@ -162,17 +182,17 @@ Keep this terminal running.
 
 | Resource | Endpoint | Operations |
 | --- | --- | --- |
-| Customers | `/api/customers` | GET, POST, PUT, DELETE |
-| Vehicles | `/api/vehicles` | GET, POST, PUT, DELETE |
-| Technicians | `/api/technicians` | GET, POST, PUT, DELETE |
-| Service Bookings | `/api/service-bookings` | GET, POST, PUT, PATCH `/{id}/status`, DELETE |
-| Job Cards | `/api/job-cards` | GET, POST, PUT, PATCH `/{id}/status` (cannot delete) |
+| Dashboard | `/api/dashboard/summary` | GET (counts, status maps, revenue totals, recent job cards) |
+| Customers | `/api/customers` | GET, GET `/{id}`, POST, PUT `/{id}`, DELETE `/{id}` |
+| Vehicles | `/api/vehicles` | GET, GET `/{id}`, POST, PUT `/{id}`, DELETE `/{id}` |
+| Technicians | `/api/technicians` | GET, GET `/{id}`, POST, PUT `/{id}`, DELETE `/{id}` |
+| Service Bookings | `/api/service-bookings` (alias `/api/bookings`) | GET, GET `/{id}`, POST, PUT `/{id}`, PATCH `/{id}/status`, DELETE `/{id}` |
+| Job Cards | `/api/job-cards` | GET, GET `/{id}`, GET `/export` (CSV), POST, PUT `/{id}`, PATCH `/{id}/status` (cannot delete) |
 
 ## Technologies Used
 
-- **Backend:** Java, Spring Boot, Spring Data JPA, Hibernate
-- **Frontend:** Angular, TypeScript, HTML, CSS
+- **Backend:** Java, Spring Boot 3.5.8, Spring Data JPA, Hibernate, Jakarta Validation, springdoc-openapi (Swagger UI)
+- **Frontend:** Angular 19, TypeScript, HTML, CSS
 - **Database:** MySQL, H2
 - **Build Tool:** Maven
 - **API Communication:** REST API, HTTP Client
-
