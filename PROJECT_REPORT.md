@@ -276,11 +276,3 @@ The Vehicle Service Centre Job Card Management System delivers end-to-end CRUD p
 
 ---
 
-## 12. Viva Voce Quick-Reference
-- **Why Controller → Service → Repository?** Separation of concerns: HTTP mapping, transactional business logic, and JPA persistence stay modular and testable.
-- **Why `@Transactional`?** Guarantees atomicity (e.g., creating a job card updates both booking status and technician status in one database transaction).
-- **Why DTO records (`Requests.java`)?** Prevents mass-assignment vulnerabilities, decouples API payloads from JPA entities, and cleanly attaches Jakarta validation annotations.
-- **How does Angular talk to Spring Boot?** `ApiService` uses `HttpClient` calling `/api/...`; during dev `proxy.conf.json` forwards `/api` to `localhost:8080`, and `WebConfig` enables CORS for `localhost:4200`.
-- **What is `CanDeactivateFn`?** An Angular functional route guard invoked before leaving a route; `unsavedChangesGuard` prompts confirmation if a form is dirty.
-- **What is `forkJoin`?** An RxJS operator that runs multiple HTTP observables in parallel and emits once all complete, used for clean loading states on pages needing related dropdown data.
-- **How does Spring Boot validate inputs?** `@Valid` triggers Jakarta Bean Validation; failures throw `MethodArgumentNotValidException`, caught by `GlobalExceptionHandler` to return HTTP `400` with a `fields` map.
