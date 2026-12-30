@@ -105,8 +105,10 @@ export class HomeComponent implements OnInit {
           const a = document.createElement('a');
           a.href = url;
           a.download = 'job-cards.csv';
+          document.body.appendChild(a);
           a.click();
-          URL.revokeObjectURL(url);
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         },
         error: err => (this.error = this.api.getErrorMessage(err))
       });

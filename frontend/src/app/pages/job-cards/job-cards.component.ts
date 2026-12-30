@@ -217,8 +217,11 @@ export class JobCardsComponent implements OnInit, HasUnsavedChanges {
           const a = document.createElement('a');
           a.href = url;
           a.download = 'job-cards.csv';
+          document.body.appendChild(a);
           a.click();
-          URL.revokeObjectURL(url);
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          this.message = 'Downloaded job-cards.csv.';
         },
         error: err => (this.error = this.api.getErrorMessage(err))
       });
