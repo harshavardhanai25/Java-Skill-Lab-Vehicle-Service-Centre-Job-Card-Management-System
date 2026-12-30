@@ -32,9 +32,7 @@ public final class Requests {
             Long customerId,
 
             @NotBlank(message = "Registration number is required")
-            @Size(min = 4, max = 20, message = "Registration number must be between 4 and 20 characters")
-            @Pattern(regexp = "^[A-Za-z0-9\\-\\s]{4,20}$",
-                    message = "Registration number may only contain letters, numbers, spaces, and hyphens")
+            @Size(min = 1, max = 50, message = "Registration number must not exceed 50 characters")
             String registrationNumber,
 
             @NotBlank(message = "Vehicle make is required")
@@ -54,9 +52,7 @@ public final class Requests {
 
     public record BookingRequest(
             @NotBlank(message = "Booking number is required")
-            @Size(min = 3, max = 30, message = "Booking number must be between 3 and 30 characters")
-            @Pattern(regexp = "^[A-Za-z0-9\\-]{3,30}$",
-                    message = "Booking number may only contain letters, numbers, and hyphens")
+            @Size(min = 1, max = 50, message = "Booking number must not exceed 50 characters")
             String bookingNumber,
 
             @NotNull(message = "Vehicle is required")
@@ -72,9 +68,7 @@ public final class Requests {
 
     public record TechnicianRequest(
             @NotBlank(message = "Technician code is required")
-            @Size(min = 3, max = 20, message = "Technician code must be between 3 and 20 characters")
-            @Pattern(regexp = "^[A-Za-z0-9\\-]{3,20}$",
-                    message = "Technician code may only contain letters, numbers, and hyphens")
+            @Size(min = 1, max = 50, message = "Technician code must not exceed 50 characters")
             String technicianCode,
 
             @NotBlank(message = "Full name is required")

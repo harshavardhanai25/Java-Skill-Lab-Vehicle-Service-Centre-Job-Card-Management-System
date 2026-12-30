@@ -166,10 +166,6 @@
     </div>
   </div>
 
-  <p class="alert alert-info" style="margin-bottom: 14px;">
-    Note: Per backend business rules, job cards cannot be deleted. Change status to <strong>COMPLETED</strong>, <strong>DELIVERED</strong>, or <strong>CANCELLED</strong> to release the technician.
-  </p>
-
   <div class="loading-state" *ngIf="loading">
     <span class="spinner"></span> Loading job cards...
   </div>
@@ -198,8 +194,8 @@
             <span class="plate">{{ jc.booking?.vehicle?.registrationNumber }}</span>
           </td>
           <td>
-            <div>{{ jc.technician?.fullName }}</div>
-            <div class="muted">{{ jc.technician?.technicianCode }}</div>
+            <div>{{ jc.technician?.fullName || 'Removed' }}</div>
+            <div class="muted">{{ jc.technician?.technicianCode || '-' }}</div>
           </td>
           <td style="white-space: nowrap;">
             <div>Open: {{ jc.openedDate }}</div>
@@ -221,7 +217,7 @@
           <td>
             <div class="actions">
               <a [routerLink]="['/job-cards', jc.jobCardId]" class="btn btn-secondary btn-sm">View / Print</a>
-              <a [routerLink]="['/job-cards/edit', jc.jobCardId]" class="btn btn-secondary btn-sm">Edit</a>
+              <a *ngIf="jc.jobStatus !== 'DELIVERED' && jc.jobStatus !== 'CANCELLED'" [routerLink]="['/job-cards/edit', jc.jobCardId]" class="btn btn-secondary btn-sm">Edit</a>
             </div>
           </td>
         </tr>

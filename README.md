@@ -20,7 +20,6 @@ See [PROJECT_REPORT.md](PROJECT_REPORT.md) for the complete project report (prob
 - **Printable GST Invoice** — `/job-cards/:id` displays customer, vehicle, technician, CGST (9%), SGST (9%), grand total, and print-ready layout.
 - **CSV Export** — `GET /api/job-cards/export` downloads RFC-4180 escaped `job-cards.csv`.
 - **Search & Status Filtering** across all list views, plus loading spinners, retry actions, and submit guards.
-- **Interactive API Docs (Swagger UI)** at `http://localhost:8080/swagger-ui.html`.
 
 ## How It Works (Simple Architecture)
 
@@ -105,8 +104,7 @@ Tomcat started on port 8080
 Started VehicleServiceApplication
 ```
 
-Backend URL: `http://localhost:8080`  
-Swagger UI: `http://localhost:8080/swagger-ui.html`
+Backend URL: `http://localhost:8080`
 
 Keep this terminal running.
 
@@ -191,7 +189,7 @@ npm run build
 
 ## Technologies Used
 
-- **Backend:** Java, Spring Boot 3.5.8, Spring Data JPA, Hibernate, Jakarta Validation, springdoc-openapi (Swagger UI)
+- **Backend:** Java, Spring Boot 3.5.8, Spring Data JPA, Hibernate, Jakarta Validation
 - **Frontend:** Angular 19, TypeScript, HTML, CSS
 - **Database:** MySQL, H2
 - **Build Tool:** Maven

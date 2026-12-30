@@ -3,15 +3,7 @@
   "configurations": [
     {
       "type": "java",
-      "name": "Run Spring Boot (H2 test profile)",
-      "request": "launch",
-      "mainClass": "com.vehicle.service.VehicleServiceApplication",
-      "projectName": "vehicle-service-backend",
-      "vmArgs": "-Dspring.profiles.active=test"
-    },
-    {
-      "type": "java",
-      "name": "Run Spring Boot (MySQL default)",
+      "name": "Run Spring Boot (MySQL 8)",
       "request": "launch",
       "mainClass": "com.vehicle.service.VehicleServiceApplication",
       "projectName": "vehicle-service-backend"

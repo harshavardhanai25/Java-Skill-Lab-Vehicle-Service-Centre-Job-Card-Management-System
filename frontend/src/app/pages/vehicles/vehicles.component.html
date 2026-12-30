@@ -40,18 +40,14 @@
           [(ngModel)]="form.registrationNumber"
           name="registrationNumber"
           #regNo="ngModel"
-          placeholder="e.g. TN10AB1234"
+          placeholder="e.g. V1 or TN10AB1234"
           required
-          minlength="4"
-          maxlength="20"
-          pattern="^[A-Za-z0-9\-\s]{4,20}$"
+          maxlength="50"
+          pattern=".*\S.*"
           [class.input-invalid]="regNo.invalid && (regNo.touched || submitted)"
         >
         <div class="field-error" *ngIf="regNo.invalid && (regNo.touched || submitted)">
-          <span *ngIf="regNo.errors?.['required']">Registration number is required.</span>
-          <span *ngIf="regNo.errors?.['minlength'] || regNo.errors?.['pattern']">
-            Use 4–20 letters, numbers, spaces, or hyphens.
-          </span>
+          Registration number is required (max 50 characters).
         </div>
       </div>
 

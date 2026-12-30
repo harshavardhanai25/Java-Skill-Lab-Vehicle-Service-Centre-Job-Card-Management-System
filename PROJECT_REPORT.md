@@ -22,7 +22,7 @@ Small and mid-sized vehicle service centres often rely on paper registers or spr
 - Provide a unified full-stack web application to manage **Customers**, **Vehicles**, **Technicians**, **Service Bookings**, and **Job Cards**.
 - Enforce real-world **business rules** (unique registration numbers, 1-to-1 booking-to-job-card mapping, valid status transitions, automatic technician availability updates, non-deletable job cards).
 - Implement **comprehensive client-side and server-side validation** with clear inline and JSON error messages.
-- Deliver **value-added features** including an analytics dashboard with charts, printable GST estimate/invoice view, CSV export, live search/filtering, and interactive OpenAPI/Swagger documentation.
+- Deliver **value-added features** including an analytics dashboard with charts, printable GST estimate/invoice view, CSV export, and live search/filtering.
 
 ---
 
@@ -33,7 +33,6 @@ Small and mid-sized vehicle service centres often rely on paper registers or spr
 | **Backend Framework** | Java / Spring Boot | Java 17 target / Spring Boot 3.5.8 |
 | **API & Validation** | Spring Web MVC + Jakarta Bean Validation | Included in Boot 3.5.8 |
 | **Persistence / ORM** | Spring Data JPA / Hibernate | Included in Boot 3.5.8 |
-| **API Documentation** | `springdoc-openapi-starter-webmvc-ui` (Swagger UI) | 2.8.5 |
 | **Database** | MySQL 8 (production) / H2 in MySQL mode (test/quick run) | MySQL 8.0 / H2 |
 | **Frontend Framework** | Angular (Standalone Components, Router, FormsModule, HttpClient) | Angular 19.2 |
 | **Build & Testing** | Maven 3, JUnit 5, Spring MockMvc, Angular CLI / esbuild | — |
@@ -48,7 +47,6 @@ flowchart LR
     Angular["Angular 19 SPA (localhost:4200)"]
     Proxy["Dev Proxy (/api -> :8080) & CORS"]
     Controllers["REST Controllers (/api/*)"]
-    Swagger["Swagger UI (/swagger-ui.html)"]
     Services["Service Layer (Business Rules & @Transactional)"]
     Repos["Spring Data JPA Repositories"]
     DB[("MySQL 8 / H2 Database")]
@@ -56,8 +54,6 @@ flowchart LR
     User --> Angular
     Angular --> Proxy
     Proxy --> Controllers
-    User --> Swagger
-    Swagger --> Controllers
     Controllers --> Services
     Services --> Repos
     Repos --> DB
@@ -166,10 +162,6 @@ Key enforced rules:
 
 ## 6. REST API Documentation
 
-Interactive documentation is served live when the backend is running:
-- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
-- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
-
 | Resource | Endpoint | Method | Purpose | Success Status |
 | --- | --- | --- | --- | --- |
 | **Dashboard** | `/api/dashboard/summary` | `GET` | Counts, status distributions, labour revenue totals, 5 recent job cards | `200 OK` |
@@ -237,7 +229,6 @@ Handled HTTP codes: `400 Bad Request` (validation / malformed body / type mismat
 2. **Printable Estimate / Invoice (`/job-cards/:id`):** Shows customer, vehicle, technician, schedule, notes, CGST (9%), SGST (9%), and grand total, with `@media print` styling for clean PDF printing.
 3. **CSV Export API (`GET /api/job-cards/export`):** Downloads RFC-4180 escaped CSV (with formula-injection protection) directly from the Dashboard and Job Cards pages.
 4. **Live Search & Status Filtering:** Instant search/filter toolbars on every CRUD module.
-5. **Interactive Swagger / OpenAPI Docs:** Live endpoint testing at `/swagger-ui.html`.
 
 ---
 
@@ -262,12 +253,11 @@ Automated integration tests in `src/test/java/com/vehicle/service/VehicleService
 5. **Service Bookings & Workflow Status Transitions** (`/bookings`) — *[Insert screenshot]*
 6. **Job Cards List & CSV Export** (`/job-cards`) — *[Insert screenshot]*
 7. **Printable Job Card Invoice / GST Estimate** (`/job-cards/:id`) — *[Insert screenshot]*
-8. **Swagger UI API Documentation** (`http://localhost:8080/swagger-ui.html`) — *[Insert screenshot]*
 
 ---
 
 ## 11. Conclusion & Future Scope
-The Vehicle Service Centre Job Card Management System delivers end-to-end CRUD persistence, dual-layer validation, robust workflow enforcement, parameterized routing with guards, analytics visualizations, CSV export, printable GST invoices, and live OpenAPI documentation.
+The Vehicle Service Centre Job Card Management System delivers end-to-end CRUD persistence, dual-layer validation, robust workflow enforcement, parameterized routing with guards, analytics visualizations, CSV export, and printable GST invoices.
 
 **Future Enhancements:**
 - JWT-based role authentication (`ADMIN`, `SERVICE_ADVISOR`, `TECHNICIAN`).

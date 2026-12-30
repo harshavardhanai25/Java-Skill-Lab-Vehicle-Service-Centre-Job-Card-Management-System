@@ -2,6 +2,6 @@
   "code-runner.runInTerminal": true,
   "code-runner.saveFileBeforeRun": true,
   "code-runner.executorMap": {
-    "java": "mvn -f \"$workspaceRoot/pom.xml\" \"-Dspring-boot.run.profiles=test\" \"-Dcode.runner.file=$fileName\" spring-boot:run"
+    "java": "mvn -f \"$workspaceRoot/pom.xml\" \"-Dcode.runner.file=$fileName\" spring-boot:run"
   }
 }

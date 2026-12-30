@@ -20,18 +20,14 @@
           [(ngModel)]="form.bookingNumber"
           name="bookingNumber"
           #bookingNumber="ngModel"
-          placeholder="e.g. BK-2026-001"
+          placeholder="e.g. 1, B1, or BK-001"
           required
-          minlength="3"
-          maxlength="30"
-          pattern="^[A-Za-z0-9\-]{3,30}$"
+          maxlength="50"
+          pattern=".*\S.*"
           [class.input-invalid]="bookingNumber.invalid && (bookingNumber.touched || submitted)"
         >
         <div class="field-error" *ngIf="bookingNumber.invalid && (bookingNumber.touched || submitted)">
-          <span *ngIf="bookingNumber.errors?.['required']">Booking number is required.</span>
-          <span *ngIf="bookingNumber.errors?.['minlength'] || bookingNumber.errors?.['pattern']">
-            Use 3–30 letters, numbers, or hyphens.
-          </span>
+          Booking number is required (max 50 characters).
         </div>
       </div>
 
@@ -154,7 +150,7 @@
           </td>
           <td>
             <div class="actions">
-              <a [routerLink]="['/bookings/edit', b.bookingId]" class="btn btn-secondary btn-sm">Edit</a>
+              <a *ngIf="b.bookingStatus !== 'DELIVERED' && b.bookingStatus !== 'CANCELLED'" [routerLink]="['/bookings/edit', b.bookingId]" class="btn btn-secondary btn-sm">Edit</a>
               <button
                 type="button"
                 class="btn-danger btn-sm"

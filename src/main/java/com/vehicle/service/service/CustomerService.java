@@ -3,6 +3,7 @@ package com.vehicle.service.service;
 import com.vehicle.service.api.dto.Requests.CustomerRequest;
 import com.vehicle.service.domain.Customer;
 import com.vehicle.service.exception.BusinessRuleException;
+import com.vehicle.service.exception.DuplicateResourceException;
 import com.vehicle.service.exception.ResourceNotFoundException;
 import com.vehicle.service.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
@@ -25,14 +26,30 @@ public class CustomerService {
     }
 
     public Customer create(CustomerRequest request) {
+        String phone = normalizePhone(request.phone());
+        String email = normalizeEmail(request.email());
+        if (customers.existsByPhone(phone)) {
+            throw new DuplicateResourceException("A customer with this phone number already exists");
+        }
+        if (email != null && customers.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateResourceException("A customer with this email address already exists");
+        }
         Customer customer = new Customer();
-        apply(customer, request);
+        apply(customer, request, phone, email);
         return customers.save(customer);
     }
 
     public Customer update(Long id, CustomerRequest request) {
         Customer customer = findById(id);
-        apply(customer, request);
+        String phone = normalizePhone(request.phone());
+        String email = normalizeEmail(request.email());
+        if (customers.existsByPhoneAndCustomerIdNot(phone, id)) {
+            throw new DuplicateResourceException("A customer with this phone number already exists");
+        }
+        if (email != null && customers.existsByEmailIgnoreCaseAndCustomerIdNot(email, id)) {
+            throw new DuplicateResourceException("A customer with this email address already exists");
+        }
+        apply(customer, request, phone, email);
         return customers.save(customer);
     }
 
@@ -44,10 +61,18 @@ public class CustomerService {
         customers.delete(customer);
     }
 
-    private void apply(Customer customer, CustomerRequest request) {
+    private void apply(Customer customer, CustomerRequest request, String phone, String email) {
         customer.setFullName(request.fullName().trim());
-        customer.setPhone(request.phone().trim());
-        customer.setEmail(request.email() == null || request.email().isBlank() ? null : request.email().trim());
+        customer.setPhone(phone);
+        customer.setEmail(email);
         customer.setAddress(request.address() == null || request.address().isBlank() ? null : request.address().trim());
+    }
+
+    private String normalizePhone(String phone) {
+        return phone.trim().replaceAll("[\\s\\-()]", "");
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null || email.isBlank() ? null : email.trim().toLowerCase();
     }
 }

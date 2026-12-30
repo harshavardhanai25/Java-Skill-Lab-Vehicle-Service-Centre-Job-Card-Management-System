@@ -19,6 +19,7 @@ public class Technician {
     private String fullName;
 
     private String skillArea;
+    @Column(unique = true, length = 50)
     private String phone;
 
     @Enumerated(EnumType.STRING)

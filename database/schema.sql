@@ -3,7 +3,9 @@ CREATE TABLE IF NOT EXISTS customers (
     full_name VARCHAR(255) NOT NULL,
     phone VARCHAR(50) NOT NULL,
     email VARCHAR(255),
-    address VARCHAR(500)
+    address VARCHAR(500),
+    CONSTRAINT uq_customer_phone UNIQUE (phone),
+    CONSTRAINT uq_customer_email UNIQUE (email)
 );
 
 CREATE TABLE IF NOT EXISTS vehicles (
@@ -25,7 +27,8 @@ CREATE TABLE IF NOT EXISTS technicians (
     skill_area VARCHAR(255),
     phone VARCHAR(50),
     availability_status VARCHAR(30) NOT NULL,
-    CONSTRAINT uq_technician_code UNIQUE (technician_code)
+    CONSTRAINT uq_technician_code UNIQUE (technician_code),
+    CONSTRAINT uq_technician_phone UNIQUE (phone)
 );
 
 CREATE TABLE IF NOT EXISTS service_bookings (
@@ -42,7 +45,7 @@ CREATE TABLE IF NOT EXISTS service_bookings (
 CREATE TABLE IF NOT EXISTS job_cards (
     job_card_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     booking_id BIGINT NOT NULL,
-    technician_id BIGINT NOT NULL,
+    technician_id BIGINT NULL,
     opened_date DATE NOT NULL,
     promised_date DATE,
     labour_estimate DECIMAL(12,2) NOT NULL,
@@ -50,5 +53,5 @@ CREATE TABLE IF NOT EXISTS job_cards (
     completion_notes VARCHAR(2000),
     CONSTRAINT uq_job_card_booking UNIQUE (booking_id),
     CONSTRAINT fk_jobcard_booking FOREIGN KEY (booking_id) REFERENCES service_bookings(booking_id),
-    CONSTRAINT fk_jobcard_technician FOREIGN KEY (technician_id) REFERENCES technicians(technician_id)
+    CONSTRAINT fk_jobcard_technician FOREIGN KEY (technician_id) REFERENCES technicians(technician_id) ON DELETE SET NULL
 );

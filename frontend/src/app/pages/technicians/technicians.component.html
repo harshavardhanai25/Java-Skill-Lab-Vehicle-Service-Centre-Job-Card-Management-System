@@ -20,18 +20,14 @@
           [(ngModel)]="form.technicianCode"
           name="technicianCode"
           #code="ngModel"
-          placeholder="e.g. TECH-001"
+          placeholder="e.g. 1, T1, or TECH-001"
           required
-          minlength="3"
-          maxlength="20"
-          pattern="^[A-Za-z0-9\-]{3,20}$"
+          maxlength="50"
+          pattern=".*\S.*"
           [class.input-invalid]="code.invalid && (code.touched || submitted)"
         >
         <div class="field-error" *ngIf="code.invalid && (code.touched || submitted)">
-          <span *ngIf="code.errors?.['required']">Technician code is required.</span>
-          <span *ngIf="code.errors?.['minlength'] || code.errors?.['pattern']">
-            Use 3–20 letters, numbers, or hyphens.
-          </span>
+          Technician code is required (max 50 characters).
         </div>
       </div>
 

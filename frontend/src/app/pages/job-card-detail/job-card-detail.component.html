@@ -5,7 +5,7 @@
   </div>
   <div class="actions">
     <a routerLink="/job-cards" class="btn btn-secondary">← Back to Job Cards</a>
-    <a *ngIf="jobCard" [routerLink]="['/job-cards/edit', jobCard.jobCardId]" class="btn btn-secondary">Edit Job Card</a>
+    <a *ngIf="jobCard && jobCard.jobStatus !== 'DELIVERED' && jobCard.jobStatus !== 'CANCELLED'" [routerLink]="['/job-cards/edit', jobCard.jobCardId]" class="btn btn-secondary">Edit Job Card</a>
     <button *ngIf="jobCard" type="button" class="btn btn-primary" (click)="printInvoice()">Print / Save PDF</button>
   </div>
 </div>
@@ -49,7 +49,7 @@
       <h3>Booking &amp; Technician</h3>
       <p>Booking #: <strong>{{ jobCard.booking?.bookingNumber || '-' }}</strong></p>
       <p>Booking Date: {{ jobCard.booking?.bookingDate || '-' }}</p>
-      <p>Technician: {{ jobCard.technician?.fullName || '-' }} ({{ jobCard.technician?.technicianCode || '-' }})</p>
+      <p>Technician: {{ jobCard.technician ? (jobCard.technician.fullName + ' (' + jobCard.technician.technicianCode + ')') : 'Removed' }}</p>
       <p>Skill: {{ jobCard.technician?.skillArea || '-' }}</p>
     </div>
 

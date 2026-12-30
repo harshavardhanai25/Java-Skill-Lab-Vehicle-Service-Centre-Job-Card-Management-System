@@ -112,6 +112,11 @@ export class JobCardsComponent implements OnInit, HasUnsavedChanges {
     this.error = '';
     this.api.getJobCard(id).subscribe({
       next: jc => {
+        if (jc.jobStatus === 'DELIVERED' || jc.jobStatus === 'CANCELLED') {
+          this.error = 'Delivered or cancelled job cards cannot be edited.';
+          this.router.navigate(['/job-cards']);
+          return;
+        }
         this.editingId = jc.jobCardId!;
         const bookingNumber = jc.booking?.bookingNumber || `#${jc.booking?.bookingId}`;
         const regNo = jc.booking?.vehicle?.registrationNumber;

@@ -141,7 +141,7 @@ export class TechniciansComponent implements OnInit, HasUnsavedChanges {
   }
 
   deleteTechnician(id: number): void {
-    if (!confirm('Delete this technician?')) return;
+    if (!confirm('Delete this technician? Any DELIVERED or CANCELLED job cards will be kept as history.')) return;
     this.message = '';
     this.error = '';
     this.deletingId = id;

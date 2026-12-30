@@ -71,11 +71,16 @@ public class JobCardService {
 
     public JobCard update(Long id, JobCardRequest request) {
         JobCard card = findById(id);
+        if (card.getJobStatus() == JobCardStatus.DELIVERED
+                || card.getJobStatus() == JobCardStatus.CANCELLED) {
+            throw new BusinessRuleException("Delivered or cancelled job card cannot be edited");
+        }
         validateDates(request);
         Technician previousTechnician = card.getTechnician();
         Technician technician = technicians.findById(request.technicianId())
                 .orElseThrow(() -> new ResourceNotFoundException("Technician not found: " + request.technicianId()));
-        boolean technicianChanged = !previousTechnician.getTechnicianId().equals(technician.getTechnicianId());
+        boolean technicianChanged = previousTechnician == null
+                || !previousTechnician.getTechnicianId().equals(technician.getTechnicianId());
         if (technicianChanged && technician.getAvailabilityStatus() == AvailabilityStatus.ON_LEAVE) {
             throw new BusinessRuleException("Selected technician is on leave");
         }
@@ -88,7 +93,9 @@ public class JobCardService {
 
         boolean isActive = ACTIVE_JOB_STATUSES.contains(card.getJobStatus());
         if (technicianChanged) {
-            releaseTechnicianIfIdle(previousTechnician, card.getJobCardId());
+            if (previousTechnician != null) {
+                releaseTechnicianIfIdle(previousTechnician, card.getJobCardId());
+            }
             if (isActive && technician.getAvailabilityStatus() != AvailabilityStatus.ON_LEAVE) {
                 technician.setAvailabilityStatus(AvailabilityStatus.BUSY);
             }
@@ -133,10 +140,12 @@ public class JobCardService {
         card.setJobStatus(next);
         card.getBooking().setBookingStatus(BookingStatus.valueOf(next.name()));
         Technician technician = card.getTechnician();
-        if (next == JobCardStatus.COMPLETED || next == JobCardStatus.DELIVERED || next == JobCardStatus.CANCELLED) {
-            releaseTechnicianIfIdle(technician, card.getJobCardId());
-        } else if (technician.getAvailabilityStatus() != AvailabilityStatus.ON_LEAVE) {
-            technician.setAvailabilityStatus(AvailabilityStatus.BUSY);
+        if (technician != null) {
+            if (next == JobCardStatus.COMPLETED || next == JobCardStatus.DELIVERED || next == JobCardStatus.CANCELLED) {
+                releaseTechnicianIfIdle(technician, card.getJobCardId());
+            } else if (technician.getAvailabilityStatus() != AvailabilityStatus.ON_LEAVE) {
+                technician.setAvailabilityStatus(AvailabilityStatus.BUSY);
+            }
         }
         return jobCards.save(card);
     }
@@ -148,7 +157,7 @@ public class JobCardService {
     }
 
     private void releaseTechnicianIfIdle(Technician technician, Long excludeJobCardId) {
-        if (technician.getAvailabilityStatus() == AvailabilityStatus.ON_LEAVE) {
+        if (technician == null || technician.getAvailabilityStatus() == AvailabilityStatus.ON_LEAVE) {
             return;
         }
         boolean hasOtherActive = jobCards.existsByTechnician_TechnicianIdAndJobCardIdNotAndJobStatusIn(

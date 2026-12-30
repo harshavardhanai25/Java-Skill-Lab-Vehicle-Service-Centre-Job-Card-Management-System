@@ -15,8 +15,8 @@ public class JobCard {
     @JoinColumn(name = "booking_id", nullable = false, unique = true)
     private ServiceBooking booking;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "technician_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "technician_id", nullable = true)
     private Technician technician;
 
     @Column(nullable = false)

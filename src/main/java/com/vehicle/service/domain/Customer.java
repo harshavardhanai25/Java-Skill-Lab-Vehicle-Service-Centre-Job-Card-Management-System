@@ -19,10 +19,11 @@ public class Customer {
     private String fullName;
 
     @NotBlank
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true, length = 50)
     private String phone;
 
     @Email
+    @Column(unique = true)
     private String email;
 
     @Column(length = 500)

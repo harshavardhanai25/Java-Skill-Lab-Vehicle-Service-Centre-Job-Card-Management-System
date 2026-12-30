@@ -98,6 +98,11 @@ export class BookingsComponent implements OnInit, HasUnsavedChanges {
     this.error = '';
     this.api.getBooking(id).subscribe({
       next: b => {
+        if (b.bookingStatus === 'DELIVERED' || b.bookingStatus === 'CANCELLED') {
+          this.error = 'Delivered or cancelled bookings cannot be edited.';
+          this.router.navigate(['/bookings']);
+          return;
+        }
         this.editingId = b.bookingId!;
         this.form = {
           bookingNumber: b.bookingNumber,

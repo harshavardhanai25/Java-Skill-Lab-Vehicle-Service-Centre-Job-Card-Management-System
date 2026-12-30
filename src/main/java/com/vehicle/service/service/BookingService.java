@@ -15,6 +15,8 @@ import java.util.List;
 public class BookingService {
     private static final List<JobCardStatus> ACTIVE_JOB_STATUSES =
             List.of(JobCardStatus.OPEN, JobCardStatus.IN_PROGRESS, JobCardStatus.ON_HOLD);
+    private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
+            List.of(BookingStatus.OPEN, BookingStatus.IN_PROGRESS, BookingStatus.ON_HOLD);
 
     private final BookingRepository bookings;
     private final VehicleRepository vehicles;
@@ -40,6 +42,10 @@ public class BookingService {
         }
         Vehicle vehicle = vehicles.findById(request.vehicleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found: " + request.vehicleId()));
+        if (bookings.existsByVehicle_VehicleIdAndBookingDateAndBookingStatusIn(
+                request.vehicleId(), request.bookingDate(), ACTIVE_BOOKING_STATUSES)) {
+            throw new DuplicateResourceException("An active booking already exists for this vehicle on " + request.bookingDate());
+        }
         ServiceBooking booking = new ServiceBooking();
         booking.setVehicle(vehicle);
         apply(booking, request);
@@ -49,6 +55,10 @@ public class BookingService {
 
     public ServiceBooking update(Long id, BookingRequest request) {
         ServiceBooking booking = findById(id);
+        if (booking.getBookingStatus() == BookingStatus.DELIVERED
+                || booking.getBookingStatus() == BookingStatus.CANCELLED) {
+            throw new BusinessRuleException("Delivered or cancelled booking cannot be edited");
+        }
         if (bookings.existsByBookingNumberIgnoreCaseAndBookingIdNot(request.bookingNumber().trim(), id)) {
             throw new DuplicateResourceException("Booking number already exists");
         }
@@ -57,6 +67,11 @@ public class BookingService {
         }
         Vehicle vehicle = vehicles.findById(request.vehicleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found: " + request.vehicleId()));
+        if (ACTIVE_BOOKING_STATUSES.contains(booking.getBookingStatus())
+                && bookings.existsByVehicle_VehicleIdAndBookingDateAndBookingStatusInAndBookingIdNot(
+                        request.vehicleId(), request.bookingDate(), ACTIVE_BOOKING_STATUSES, id)) {
+            throw new DuplicateResourceException("An active booking already exists for this vehicle on " + request.bookingDate());
+        }
         booking.setVehicle(vehicle);
         apply(booking, request);
         return bookings.save(booking);
@@ -90,7 +105,7 @@ public class BookingService {
             JobCardStatus nextJobStatus = JobCardStatus.valueOf(next.name());
             jobCard.setJobStatus(nextJobStatus);
             Technician technician = jobCard.getTechnician();
-            if (technician.getAvailabilityStatus() != AvailabilityStatus.ON_LEAVE) {
+            if (technician != null && technician.getAvailabilityStatus() != AvailabilityStatus.ON_LEAVE) {
                 if (nextJobStatus == JobCardStatus.COMPLETED
                         || nextJobStatus == JobCardStatus.DELIVERED
                         || nextJobStatus == JobCardStatus.CANCELLED) {
